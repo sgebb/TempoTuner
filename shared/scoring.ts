@@ -37,11 +37,20 @@ export function shiftDateKey(key: string, days: number): string {
 
 export type Octave = 'straight' | 'half' | 'double';
 
+/** Relative error at which accuracy hits 0. */
+const ZERO_SCORE_ERR = 0.3;
+/** <1 bends the curve concave: gentle near the target, steeper further out. */
+const CURVE_EXP = 0.7;
+
 /**
  * Octave-aware accuracy score. Tapping half or double time is a musically
  * valid feel, so the guess is scored against whichever of target, target×2 or
- * target÷2 it lands closest to (relative error), then mapped so that ~2% off
- * is still an excellent score and 25%+ off is 0.
+ * target÷2 it lands closest to (relative error), then mapped onto a concave
+ * curve: 100 × (1 − err/30%)^0.7. Small misses are forgiven more than a
+ * straight line would (5% → 88, 10% → 75, 20% → 46, 30%+ → 0) — tempo
+ * perception is roughly Weber-like with a JND of a few percent — but the
+ * curve never goes flat, so every BPM closer still earns more points and
+ * near-misses don't collapse into identical scores.
  */
 export function scoreGuess(guess: number, target: number): { score: number; octave: Octave } {
   const candidates: { bpm: number; octave: Octave }[] = [
@@ -59,9 +68,9 @@ export function scoreGuess(guess: number, target: number): { score: number; octa
     }
   }
   return {
-    score: Math.max(0, Math.round(100 - bestErr * 400)),
+    score: Math.round(100 * Math.max(0, 1 - bestErr / ZERO_SCORE_ERR) ** CURVE_EXP),
     // Only claim a half/double-time feel when the guess actually lands close
-    // to that octave (≤10% ≈ score 60+) — a wildly wrong guess is just wrong,
+    // to that octave (≤10% ≈ score 75+) — a wildly wrong guess is just wrong,
     // not "felt in double time".
     octave: bestErr <= 0.1 ? best.octave : 'straight',
   };
