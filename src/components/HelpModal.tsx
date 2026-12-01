@@ -1,10 +1,15 @@
+import { usePush } from '../hooks/usePush';
+
 type Props = { onClose: () => void };
 
 /**
  * Deliberately short — the long-form descriptive copy lives as hidden static
  * content in index.html, where crawlers read it without needing this modal.
+ * It's also the permanent home of the daily-notification switch.
  */
-const HelpModal = ({ onClose }: Props) => (
+const HelpModal = ({ onClose }: Props) => {
+  const push = usePush();
+  return (
   <div className="overlay overlay-center" onClick={onClose} data-no-tap>
     <div className="sheet help-sheet" onClick={(e) => e.stopPropagation()}>
       <div className="sheet-header">
@@ -36,6 +41,21 @@ const HelpModal = ({ onClose }: Props) => (
           graph shows exactly where you rushed or dragged. Set a target for a metronome, and record
           yourself to hear where your timing drifted.
         </p>
+        {push.state !== 'hidden' && (
+          <div className="push-row">
+            <span>
+              <strong>🔔 Daily reminder</strong> — a ping at 10:00 when the new song is out
+            </span>
+            <button
+              className={`chip ${push.state === 'on' ? 'chip-active' : ''}`}
+              onClick={push.toggle}
+              disabled={push.state === 'busy'}
+              aria-pressed={push.state === 'on'}
+            >
+              {push.state === 'busy' ? '…' : push.state === 'on' ? 'On' : 'Off'}
+            </button>
+          </div>
+        )}
         <p>
           <strong>Install it</strong>: <em>Add to Home Screen</em> in your browser menu makes it a
           full-screen app.
@@ -48,6 +68,7 @@ const HelpModal = ({ onClose }: Props) => (
       </div>
     </div>
   </div>
-);
+  );
+};
 
 export default HelpModal;

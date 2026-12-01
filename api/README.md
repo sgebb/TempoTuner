@@ -20,6 +20,26 @@ app runs (`shared/scoring.ts`), so client and server can't drift.
   most recent 20 attempts; players need 8 attempts to appear. The response
   still includes a provisional placement for players below that minimum.
 - `keepwarm` timer — pings itself every 5 min so the consumption plan stays warm.
+- `POST /api/push/subscribe` — `{ subscription, tz }` (a `PushSubscription.toJSON()`
+  plus the browser's IANA timezone). `POST /api/push/unsubscribe` — `{ endpoint }`.
+  Rows live in the `pushsubs` table, keyed by a hash of the endpoint.
+- `pushDaily` timer — hourly; pings every subscriber whose local time is 10:00
+  with that day's daily number and song. Revoked subscriptions (404/410) are
+  deleted as it goes.
+
+### Web Push (VAPID) keys
+
+`pushDaily` needs a VAPID key pair in the function app settings, otherwise it
+logs a warning and does nothing. The **public** key is also hard-coded in
+`src/lib/push.ts` — the two must be a pair. Generate with
+`npx web-push generate-vapid-keys`, then:
+
+```bash
+az functionapp config appsettings set -n tempotuner-api -g tempotuner-rg --settings \
+  VAPID_PUBLIC_KEY=<public> VAPID_PRIVATE_KEY=<private> VAPID_SUBJECT=https://tempotuner.app
+```
+
+Never commit the private key (`local.settings.json` is gitignored).
 
 ## Data model (one table: `leaderboard`)
 

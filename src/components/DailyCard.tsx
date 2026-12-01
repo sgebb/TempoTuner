@@ -12,6 +12,8 @@ import { renderDailyShareImage, shareOrDownload } from '../lib/shareImage';
 import { apiConfigured, fetchDaily, getNickname } from '../lib/leaderboard';
 import { Challenge, challengeUrl } from '../lib/challenge';
 import { canPromptInstall, isInstalled, isIos, promptInstall } from '../lib/install';
+import { isPushEnabled } from '../lib/push';
+import { usePush } from '../hooks/usePush';
 import { playPreview, stopPreview } from '../lib/preview';
 
 export type RunReveal = {
@@ -160,6 +162,22 @@ const DailyCard = ({
     // declined → the captured prompt is spent, so the nudge hides on its own
     // this session (canPromptInstall is false) and comes back another day
     if (accepted) dismissInstall();
+  };
+
+  // After a daily, offer the "new song is out" ping — the moment you've just
+  // played is when tomorrow's song is most interesting. One nudge at a time:
+  // the install nudge wins, and "no thanks" is final (help sheet has the switch).
+  const push = usePush();
+  const [pushDismissed, setPushDismissed] = useState(() => localStorage.getItem('tt-push-dismissed') === '1');
+  const [pushJustEnabled, setPushJustEnabled] = useState(false);
+  const showPushNudge = !showInstallNudge && !pushDismissed && (push.state === 'off' || push.state === 'busy');
+  const dismissPush = () => {
+    localStorage.setItem('tt-push-dismissed', '1');
+    setPushDismissed(true);
+  };
+  const turnOnPush = async () => {
+    await push.toggle();
+    if (await isPushEnabled()) setPushJustEnabled(true);
   };
 
   useEffect(
@@ -460,6 +478,21 @@ const DailyCard = ({
                       don't ask again
                     </button>
                   </p>
+                )}
+                {showPushNudge && (
+                  <p className="sheet-hint install-nudge">
+                    🔔 Want a ping when tomorrow's song is out?{' '}
+                    <button className="linklike" onClick={turnOnPush} disabled={push.state === 'busy'}>
+                      remind me
+                    </button>
+                    {' · '}
+                    <button className="linklike" onClick={dismissPush}>
+                      no thanks
+                    </button>
+                  </p>
+                )}
+                {pushJustEnabled && push.state === 'on' && (
+                  <p className="sheet-hint install-nudge">🔔 Done — see you at 10:00 tomorrow.</p>
                 )}
               </>
             )}

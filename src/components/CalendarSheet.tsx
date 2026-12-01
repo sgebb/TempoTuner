@@ -26,7 +26,7 @@ type Props = {
     bpm: number,
     archive?: { key: string; number: number } | null
   ) => void;
-  /** open a day's full leaderboard — offered only for days you've played */
+  /** open a day's full leaderboard (its ‹ › arrows then browse other days) */
   onLeaderboard: (dayKey: string) => void;
 };
 
@@ -312,16 +312,11 @@ const DayDetail = ({
               ))}
             </ol>
           )}
-          {/* the whole board is a reward for playing the day, not a browse feature */}
           {board && board.length > TOP_SHOWN && (
             <p className="sheet-hint day-detail-more">
-              {done ? (
-                <button className="linklike" onClick={() => onLeaderboard(dayKey)}>
-                  see the full leaderboard ›
-                </button>
-              ) : (
-                <>play this day to see the full leaderboard</>
-              )}
+              <button className="linklike" onClick={() => onLeaderboard(dayKey)}>
+                see the full leaderboard ›
+              </button>
             </p>
           )}
         </div>

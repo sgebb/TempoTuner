@@ -32,18 +32,60 @@ export function getTable(): TableClient {
 /** Idempotent create — awaited once per instance, cheap thereafter. */
 export function ensureTable(): Promise<void> {
   if (!tableReady) {
-    tableReady = getTable()
-      .createTable()
-      .then(
-        () => undefined,
-        (err) => {
-          // 409 TableAlreadyExists is the normal warm path
-          if ((err as { statusCode?: number })?.statusCode !== 409) {
-            tableReady = null;
-            throw err;
-          }
-        }
-      );
+    tableReady = createIfMissing(getTable()).catch((err) => {
+      tableReady = null;
+      throw err;
+    });
   }
   return tableReady;
+}
+
+function createIfMissing(table: TableClient): Promise<void> {
+  return table.createTable().then(
+    () => undefined,
+    (err) => {
+      // 409 TableAlreadyExists is the normal warm path
+      if ((err as { statusCode?: number })?.statusCode !== 409) throw err;
+    }
+  );
+}
+
+// ---------- Web Push subscriptions (table: pushsubs) ----------
+// PartitionKey "sub", RowKey = sha256(endpoint). One row per browser mailbox;
+// no player identity involved. `tz` is the subscriber's IANA timezone so the
+// hourly sender can ping everyone at the same *local* hour, since TempoTuner
+// days are local days.
+
+export type PushEntity = {
+  partitionKey: string;
+  rowKey: string;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  tz: string;
+  createdAt: string;
+  /** the subscriber-local day key last notified — guards against double sends */
+  lastSentDay?: string;
+};
+
+let pushClient: TableClient | null = null;
+let pushReady: Promise<void> | null = null;
+
+export function getPushTable(): TableClient {
+  if (!pushClient) {
+    const conn = process.env.AzureWebJobsStorage;
+    if (!conn) throw new Error('AzureWebJobsStorage is not configured');
+    pushClient = TableClient.fromConnectionString(conn, 'pushsubs');
+  }
+  return pushClient;
+}
+
+export function ensurePushTable(): Promise<void> {
+  if (!pushReady) {
+    pushReady = createIfMissing(getPushTable()).catch((err) => {
+      pushReady = null;
+      throw err;
+    });
+  }
+  return pushReady;
 }

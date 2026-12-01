@@ -849,10 +849,9 @@ const App = () => {
       )}
       {lbOpen && (
         <LeaderboardSheet
-          todayKey={lbDay ?? todayKey}
-          day={lbDay ? dailyNumber(lbDay) : day}
-          past={lbDay !== null}
-          todayResult={lbDay ? undefined : todayResult}
+          todayKey={todayKey}
+          initialDay={lbDay ?? todayKey}
+          todayResult={todayResult}
           onClose={() => {
             setLbOpen(false);
             setLbDay(null);
