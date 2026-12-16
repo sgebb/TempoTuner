@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { isChristmasSeason } from '../lib/season';
 import {
   DailyResults,
   Octave,
@@ -346,7 +347,7 @@ const DailyCard = ({
       <section className="daily-card" data-no-tap>
         <div className="sheet-header">
           <h2>
-            🎵 Daily #{shown?.dayNum ?? day}
+            {isChristmasSeason() ? '🎄' : '🎵'} Daily #{shown?.dayNum ?? day}
             {!sideRun && !shown && <span className="daily-new">today</span>}
           </h2>
           {!scoring && !runError && (

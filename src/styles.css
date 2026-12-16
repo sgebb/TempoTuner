@@ -1771,3 +1771,135 @@ body {
     max-width: 88px;
   }
 }
+
+/* ---------- Christmas (Dec 1–27, see lib/season.ts) ---------- */
+:root.xmas {
+  --accent: #d42a3c;
+  --accent-soft: rgba(212, 42, 60, 0.12);
+  --xmas-stripes: repeating-linear-gradient(-45deg, #d42a3c 0 10px, #fff 10px 20px);
+}
+
+:root.xmas.dark {
+  --accent: #ff5a6a;
+  --accent-soft: rgba(255, 90, 106, 0.14);
+}
+
+/* candy-cane band along the top of the screen */
+:root.xmas body::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 6px;
+  background: var(--xmas-stripes);
+  z-index: 5;
+  pointer-events: none;
+}
+
+/* the daily card wears a candy-cane ribbon */
+:root.xmas .daily-card {
+  position: relative;
+  overflow: hidden;
+  border-color: rgba(212, 42, 60, 0.35);
+}
+
+:root.xmas .daily-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 7px;
+  background: var(--xmas-stripes);
+  background-size: 28.28px 28.28px;
+}
+
+:root.xmas .daily-new,
+:root.xmas .btn-primary {
+  color: #fff;
+}
+
+:root.xmas.dark .daily-new,
+:root.xmas.dark .btn-primary {
+  color: #2a0c10;
+}
+
+/* practice button: dashed candy-cane edge */
+:root.xmas .practice-btn {
+  border-color: rgba(212, 42, 60, 0.45);
+}
+
+.practice-btn-icon .xmas-cane {
+  display: block;
+}
+
+/* mistletoe dangles from the logo and sways gently */
+.logo-btn .xmas-mistletoe {
+  align-self: flex-start;
+  margin-top: -14px;
+  margin-left: -2px;
+  transform-origin: 50% 0;
+  animation: xmas-sway 3.2s ease-in-out infinite;
+}
+
+@media (max-width: 430px) {
+  .logo-btn .xmas-mistletoe {
+    width: 26px;
+    height: 32px;
+    margin-top: -12px;
+  }
+}
+
+@keyframes xmas-sway {
+  0%,
+  100% {
+    transform: rotate(-6deg);
+  }
+  50% {
+    transform: rotate(6deg);
+  }
+}
+
+/* snow: a fixed layer that never catches a tap */
+.xmas-snow {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.xmas-flake {
+  position: absolute;
+  top: -20px;
+  border-radius: 50%;
+  background: #dbe6f2;
+  box-shadow: 0 0 3px rgba(120, 150, 190, 0.6);
+  animation-name: xmas-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+:root.dark .xmas-flake {
+  background: #fff;
+  box-shadow: none;
+}
+
+@keyframes xmas-fall {
+  from {
+    transform: translate(0, 0);
+  }
+  to {
+    transform: translate(var(--drift), 105vh);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xmas-snow {
+    display: none;
+  }
+  .logo-btn .xmas-mistletoe {
+    animation: none;
+  }
+}

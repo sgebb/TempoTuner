@@ -171,6 +171,20 @@ export const SONGS: Song[] = [
   { title: 'Rude Boy', artist: 'Rihanna', bpm: 87, trackId: 1440775739 },
   { title: 'I Bet You Look Good on the Dancefloor', artist: 'Arctic Monkeys', bpm: 103, trackId: 111153391 },
   { title: 'Faded', artist: 'Alan Walker', bpm: 90, trackId: 1196294581 },
+  // Christmas run, Dec 18–27 2026 (days 150–159), inserted 2026-12-16 before any
+  // of it was served; the songs that held those days moved down. BPMs checked
+  // against published sources and an onset-autocorrelation estimate of each
+  // preview (within 1.5%, half/double time allowed).
+  { title: 'Jingle Bell Rock', artist: 'Bobby Helms', bpm: 121, trackId: 1454857499 },
+  { title: "Rockin' Around the Christmas Tree", artist: 'Brenda Lee', bpm: 142, trackId: 1444032015 },
+  { title: "It's Beginning to Look a Lot Like Christmas", artist: 'Michael Bublé', bpm: 94, trackId: 669854831 },
+  { title: 'Feliz Navidad', artist: 'José Feliciano', bpm: 150, trackId: 255615879 },
+  { title: 'Driving Home for Christmas', artist: 'Chris Rea', bpm: 90, trackId: 64807078 },
+  { title: 'Mistletoe', artist: 'Justin Bieber', bpm: 81, trackId: 1440807854 },
+  { title: 'All I Want for Christmas Is You', artist: 'Mariah Carey', bpm: 150, trackId: 585972803 },
+  { title: 'Last Christmas', artist: 'Wham!', bpm: 107, trackId: 282658482 },
+  { title: "Do They Know It's Christmas?", artist: 'Band Aid', bpm: 115, trackId: 1445001424 },
+  { title: 'Wonderful Christmastime', artist: 'Paul McCartney', bpm: 95, trackId: 1440953981 },
   { title: 'Thunderstruck', artist: 'AC/DC', bpm: 134, trackId: 575998661 },
   { title: 'Super Trouper', artist: 'ABBA', bpm: 118, trackId: 1422648824 },
   { title: 'Relax', artist: 'Frankie Goes to Hollywood', bpm: 115, trackId: 1365569655 },
@@ -178,7 +192,6 @@ export const SONGS: Song[] = [
   { title: 'Help!', artist: 'The Beatles', bpm: 95, trackId: 1441164536 },
   { title: 'Die With a Smile', artist: 'Lady Gaga & Bruno Mars', bpm: 79, trackId: 1762656732 },
   { title: 'Old Town Road', artist: 'Lil Nas X', bpm: 136, trackId: 1468166468 },
-  { title: 'Last Christmas', artist: 'Wham!', bpm: 107, trackId: 282658482 },
   { title: 'Daddy Cool', artist: 'Boney M.', bpm: 124, trackId: 824787060 },
   { title: 'Fix You', artist: 'Coldplay', bpm: 69, trackId: 1123076826 },
   { title: 'Stressed Out', artist: 'twenty one pilots', bpm: 170, trackId: 974485474 },

@@ -22,8 +22,13 @@ import { playPreview, stopPreview } from './lib/preview';
 import { fetchDaily, submitRun } from './lib/leaderboard';
 import { Challenge, loadStoredChallenge, readChallengeFromUrl } from './lib/challenge';
 import LeaderboardSheet from './components/LeaderboardSheet';
+import { CandyCane, Mistletoe, Snowfall } from './components/Christmas';
+import { isChristmasSeason } from './lib/season';
 
 type Ripple = { id: number; x: number; y: number };
+
+// Decided once per page load; the season flips at most once a year.
+const XMAS = isChristmasSeason();
 
 // Parsed before first render: a challenge link's ghost shows on the home card.
 const urlChallenge = readChallengeFromUrl();
@@ -107,6 +112,10 @@ const App = () => {
   const inRun = challenge !== null || demo.running;
   // taps only count where there's something to tap: a run or practice mode
   const tapping = inRun || view === 'practice';
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('xmas', XMAS);
+  }, []);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark);
@@ -460,6 +469,7 @@ const App = () => {
           <button className="logo-btn" onClick={goHome} aria-label="TempoTuner — home">
             <TuningForkMark size={30} />
             TempoTuner
+            {XMAS && <Mistletoe />}
           </button>
         </h1>
         {!inRun && (
@@ -503,7 +513,7 @@ const App = () => {
             {/* growing spacers centre the card; when it doesn't fit, the whole
                 page (footer included) scrolls instead of clipping */}
             <div className="home-spacer" />
-            {!todayResult && <p className="squiggle tagline home-tagline">how well do you know the beat?</p>}
+            {!todayResult && <p className="squiggle tagline home-tagline">{XMAS ? 'how well do you know the jingle?' : 'how well do you know the beat?'}</p>}
             <DailyCard
               todayKey={todayKey}
               day={day}
@@ -525,7 +535,7 @@ const App = () => {
             <footer className="home-footer" data-no-tap>
               <button className="practice-btn" onClick={openPractice}>
                 <span className="practice-btn-icon" aria-hidden="true">
-                  🥁
+                  {XMAS ? <CandyCane size={28} /> : '🥁'}
                 </span>
                 <span className="practice-btn-text">
                   <strong>Practice mode</strong>
@@ -802,6 +812,8 @@ const App = () => {
           Microphone blocked — allow mic access to record.
         </div>
       )}
+
+      {XMAS && <Snowfall />}
 
       {ripples.map((r) => (
         <span key={r.id} className="ripple" style={{ left: r.x, top: r.y }} aria-hidden="true" />
