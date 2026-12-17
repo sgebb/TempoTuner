@@ -89,3 +89,63 @@ export function ensurePushTable(): Promise<void> {
   }
   return pushReady;
 }
+
+// ---------- Cheat review (tables: flags, reveals) ----------
+// Neither table is read by the leaderboard: a flag is a note for a human to
+// review, never an automatic penalty.
+
+/** One row per suspicious submission. PartitionKey = day, RowKey = `${uuid}_${ms}`. */
+export type FlagEntity = {
+  partitionKey: string;
+  rowKey: string;
+  uuid: string;
+  /** '' for anonymous (not-on-the-leaderboard) runs */
+  nickname: string;
+  /** whether this submission became the leaderboard entry */
+  stored: boolean;
+  score: number;
+  guess: number;
+  wobble: number;
+  /** comma-separated reason codes, see lib/flags.ts */
+  reasons: string;
+  /** JSON: per-check details */
+  detail: string;
+  /** JSON: the exact bpms array as posted */
+  bpms: string;
+  ipHash: string;
+  userAgent: string;
+  submittedAt: string;
+};
+
+/** PartitionKey = day, RowKey = `${ipHash}_${uuid}`: which uuids an IP saw the answer with. */
+export type RevealEntity = {
+  partitionKey: string;
+  rowKey: string;
+  firstAt: string;
+};
+
+function lazyTable(name: string) {
+  let c: TableClient | null = null;
+  let ready: Promise<void> | null = null;
+  const get = (): TableClient => {
+    if (!c) {
+      const conn = process.env.AzureWebJobsStorage;
+      if (!conn) throw new Error('AzureWebJobsStorage is not configured');
+      c = TableClient.fromConnectionString(conn, name);
+    }
+    return c;
+  };
+  const ensure = (): Promise<TableClient> => {
+    if (!ready) {
+      ready = createIfMissing(get()).catch((err) => {
+        ready = null;
+        throw err;
+      });
+    }
+    return ready.then(get);
+  };
+  return ensure;
+}
+
+export const flagsTable = lazyTable('flags');
+export const revealsTable = lazyTable('reveals');

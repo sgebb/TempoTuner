@@ -19,6 +19,9 @@ app runs (`shared/scoring.ts`), so client and server can't drift.
   all-time. All-time is the sum of each player's best 15 scores from their
   most recent 20 attempts; players need 8 attempts to appear. The response
   still includes a provisional placement for players below that minimum.
+- `GET /api/flags?code=<function key>&days=7` — **admin only** (function-key
+  protected). Flagged submissions for review, newest first, with the exact
+  `bpms` that were posted. See "Cheat flags" below.
 - `keepwarm` timer — pings itself every 5 min so the consumption plan stays warm.
 - `POST /api/push/subscribe` — `{ subscription, tz }` (a `PushSubscription.toJSON()`
   plus the browser's IANA timezone). `POST /api/push/unsubscribe` — `{ endpoint }`.
@@ -50,6 +53,32 @@ Never commit the private key (`local.settings.json` is gitignored).
 
 All-time standings are calculated from the daily rows, so the new rules apply
 to existing players without a migration.
+
+## Cheat flags (warn-only)
+
+`POST /api/score` runs a few checks (`src/lib/flags.ts`). They **never** reject
+or hide a run — when one fires, the submission is copied to the `flags` table
+for a human to look at. Reasons:
+
+- `off-timer-grid` — browsers round `performance.now()` to a fixed step (5µs,
+  100µs, 1ms, 1/60s), so every real interval `60000/bpm` lands on that grid.
+  Two or more intervals off every grid means the numbers weren't tapped.
+- `ip-saw-answer` — a leaderboard run from an IP where a *different* uuid
+  already got today's answer back (e.g. an anonymous probe). Also what a
+  household on shared Wi-Fi looks like, so treat it as a hint only.
+
+The code is public, so these catch low-effort scripts, not determined ones.
+
+| table | PartitionKey | RowKey | contents |
+| --- | --- | --- | --- |
+| `flags` | day | `uuid_ms` | nickname, score, reasons, detail, raw bpms, ipHash, user agent |
+| `reveals` | day | `ipHash_uuid` | first time that IP+uuid got the answer |
+
+IPs are only stored as `sha256(salt|day|ip)`, so hashes can't be reversed or
+linked across days. The salt is the `IP_HASH_SALT` app setting (falls back to
+the storage connection string). To act on a flag, delete the player's row in
+the `leaderboard` table (PartitionKey = day, RowKey = uuid) with Storage
+Explorer or the portal.
 
 Storage uses the function app's own `AzureWebJobsStorage` account — nothing to configure.
 

@@ -3,6 +3,7 @@ import { RestError } from '@azure/data-tables';
 import { CHALLENGE_POINTS, dailyNumber, scoreRun } from '../../../shared/scoring';
 import { songForDay } from '../lib/songs';
 import { rateLimit } from '../lib/rateLimit';
+import { reviewSubmission } from '../lib/flags';
 import { DayEntity, ensureTable, getTable } from '../lib/store';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -99,6 +100,9 @@ export async function score(req: HttpRequest, context: InvocationContext): Promi
       else throw err;
     }
   }
+
+  // Warn-only: may store a flag for review, never changes the outcome.
+  await reviewSubmission({ req, day, uuid, nickname, bpms: bpms as number[], result, stored }, context);
 
   if (stored && nickname) {
     // The all-time board is derived from the recorded daily entries. That

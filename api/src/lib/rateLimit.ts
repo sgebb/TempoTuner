@@ -11,7 +11,7 @@ type Bucket = { count: number; resetAt: number };
 const buckets = new Map<string, Bucket>();
 
 /** The original caller is first in x-forwarded-for ("ip:port, proxy:port…"). */
-function clientIp(req: HttpRequest): string {
+export function clientIp(req: HttpRequest): string {
   const first = (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim();
   // Azure appends a :port to IPv4 addresses — strip it (IPv6 colons stay intact)
   const m = first.match(/^(\d{1,3}(?:\.\d{1,3}){3}):\d+$/);
