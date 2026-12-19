@@ -23,12 +23,14 @@ app runs (`shared/scoring.ts`), so client and server can't drift.
   protected). Flagged submissions for review, newest first, with the exact
   `bpms` that were posted. See "Cheat flags" below.
 - `keepwarm` timer — pings itself every 5 min so the consumption plan stays warm.
-- `POST /api/push/subscribe` — `{ subscription, tz }` (a `PushSubscription.toJSON()`
-  plus the browser's IANA timezone). `POST /api/push/unsubscribe` — `{ endpoint }`.
+- `POST /api/push/subscribe` — `{ subscription, tz, uuid }` (a `PushSubscription.toJSON()`
+  plus the browser's IANA timezone and the device uuid). The app re-sends it on
+  every start while subscribed. `POST /api/push/unsubscribe` — `{ endpoint }`.
   Rows live in the `pushsubs` table, keyed by a hash of the endpoint.
 - `pushDaily` timer — hourly; pings every subscriber whose local time is 10:00
-  with that day's daily number and song. Revoked subscriptions (404/410) are
-  deleted as it goes.
+  with that day's daily number and song, unless their uuid already scored a run
+  that day (checked against the `reveals` table, which records anonymous runs
+  too). Revoked subscriptions (404/410) are deleted as it goes.
 
 ### Web Push (VAPID) keys
 

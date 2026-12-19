@@ -482,7 +482,7 @@ const DailyCard = ({
                 )}
                 {showPushNudge && (
                   <p className="sheet-hint install-nudge">
-                    🔔 Want a ping when tomorrow's song is out?{' '}
+                    🔔 Want a reminder at 10:00 on days you haven't played?{' '}
                     <button className="linklike" onClick={turnOnPush} disabled={push.state === 'busy'}>
                       remind me
                     </button>
@@ -493,7 +493,7 @@ const DailyCard = ({
                   </p>
                 )}
                 {pushJustEnabled && push.state === 'on' && (
-                  <p className="sheet-hint install-nudge">🔔 Done — see you at 10:00 tomorrow.</p>
+                  <p className="sheet-hint install-nudge">🔔 Done — if you haven't played by 10:00, we'll ping you.</p>
                 )}
               </>
             )}

@@ -1,13 +1,14 @@
-// Daily "today's song is live" notification via Web Push. The subscription
-// lives in the browser's push manager; the API only keeps the delivery address
-// and timezone (api/src/functions/push.ts), and pings at 10:00 local time.
-// Opt-out lives in the help sheet; revoking notification permission in the
-// browser/OS also stops delivery, and the server drops dead subscriptions.
+// Daily "you haven't played yet" reminder via Web Push. The subscription lives
+// in the browser's push manager; the API keeps the delivery address, timezone
+// and device uuid (api/src/functions/push.ts), and pings at 10:00 local time
+// unless that uuid already played today. Opt-out lives in the help sheet;
+// revoking notification permission in the browser/OS also stops delivery, and
+// the server drops dead subscriptions.
 //
 // The VAPID public key identifies our sender to the push service. It is not a
 // secret — the paired PRIVATE key lives only in the function app settings.
 
-import { API_BASE, apiConfigured } from './leaderboard';
+import { API_BASE, apiConfigured, getUuid } from './leaderboard';
 
 const VAPID_PUBLIC_KEY =
   'BErH-QXSGExmxpJHitf00R3UbfWVUN1w-wUezH5T5k-oJqVHlRlT1qtroTqVP_BNpwIqgYB15zM9RsQa2cYREow';
@@ -64,6 +65,24 @@ const post = (path: string, body: unknown) =>
     body: JSON.stringify(body),
   });
 
+const sendSubscription = (sub: PushSubscription) =>
+  post('/push/subscribe', {
+    subscription: sub.toJSON(),
+    tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    uuid: getUuid(),
+  });
+
+/**
+ * If this device is already subscribed, re-send the subscription (called on
+ * app start). Idempotent server-side; it backfills the uuid on rows from older
+ * clients, follows timezone changes, and restores a lost server row.
+ */
+export async function resyncPush(): Promise<void> {
+  if (!apiConfigured() || !('Notification' in window) || Notification.permission !== 'granted') return;
+  const sub = await (await registration())?.pushManager.getSubscription().catch(() => null);
+  if (sub) await sendSubscription(sub).catch(() => undefined);
+}
+
 /** Ask for permission (must run from a user gesture) and subscribe. */
 export async function enablePush(): Promise<boolean> {
   const reg = await registration();
@@ -80,8 +99,7 @@ export async function enablePush(): Promise<boolean> {
         userVisibleOnly: true,
         applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
       }));
-    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    const res = await post('/push/subscribe', { subscription: sub.toJSON(), tz });
+    const res = await sendSubscription(sub);
     if (!res.ok) {
       // the server never saw it — don't leave a half-enabled state behind
       await sub.unsubscribe().catch(() => undefined);

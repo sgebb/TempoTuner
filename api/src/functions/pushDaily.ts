@@ -1,14 +1,17 @@
 import { app, InvocationContext, Timer } from '@azure/functions';
+import { odata } from '@azure/data-tables';
 import webpush from 'web-push';
 import { dailyNumber } from '../../../shared/scoring';
 import { songForDay } from '../lib/songs';
-import { PushEntity, ensurePushTable, getPushTable } from '../lib/store';
+import { PushEntity, RevealEntity, ensurePushTable, getPushTable, revealsTable } from '../lib/store';
 
 /**
- * Hourly fan-out of the "today's song is live" ping. TempoTuner days are
- * local days, so instead of one global send time every subscriber is pinged
- * at SEND_HOUR in their own timezone (stored at subscribe time). `lastSentDay`
- * makes a retried or doubled timer tick harmless.
+ * Hourly fan-out of the daily reminder. TempoTuner days are local days, so
+ * instead of one global send time every subscriber is pinged at SEND_HOUR in
+ * their own timezone (stored at subscribe time). Subscribers whose device
+ * uuid already scored a run for their local day are skipped — it's a "you
+ * haven't played yet" reminder. `lastSentDay` makes a retried or doubled
+ * timer tick harmless.
  *
  * Push services answer 404/410 for subscriptions the user revoked (permission
  * pulled, app uninstalled), and those rows are deleted as we go — the table
@@ -39,6 +42,27 @@ function localNow(tz: string, now: Date): { dayKey: string; hour: number } | nul
   }
 }
 
+/**
+ * Device uuids that scored a run on `dayKey`, from the reveals table (written
+ * for every scored run, anonymous ones included; RowKey = `${ipHash}_${uuid}`).
+ */
+async function playersWhoPlayed(dayKey: string, context: InvocationContext): Promise<Set<string>> {
+  const played = new Set<string>();
+  try {
+    const reveals = await revealsTable();
+    for await (const r of reveals.listEntities<RevealEntity>({
+      queryOptions: { filter: odata`PartitionKey eq ${dayKey}`, select: ['RowKey'] },
+    })) {
+      const key = r.rowKey ?? '';
+      played.add(key.slice(key.indexOf('_') + 1));
+    }
+  } catch (err) {
+    // storage hiccup: better a redundant ping than none
+    context.warn(`pushDaily: could not read plays for ${dayKey}, not skipping anyone`, err);
+  }
+  return played;
+}
+
 export async function pushDaily(_timer: Timer, context: InvocationContext): Promise<void> {
   const publicKey = process.env.VAPID_PUBLIC_KEY;
   const privateKey = process.env.VAPID_PRIVATE_KEY;
@@ -61,17 +85,25 @@ export async function pushDaily(_timer: Timer, context: InvocationContext): Prom
   }
   if (due.length === 0) return;
 
+  // Local days differ per subscriber, so read each distinct day's partition once.
+  const playedByDay = new Map<string, Set<string>>();
+  for (const dayKey of new Set(due.map((d) => d.dayKey))) {
+    playedByDay.set(dayKey, await playersWhoPlayed(dayKey, context));
+  }
+  const toSend = due.filter(({ sub, dayKey }) => !sub.uuid || !playedByDay.get(dayKey)?.has(sub.uuid));
+  const skipped = due.length - toSend.length;
+
   let sent = 0;
   let dropped = 0;
   let failed = 0;
-  for (let i = 0; i < due.length; i += SEND_CONCURRENCY) {
+  for (let i = 0; i < toSend.length; i += SEND_CONCURRENCY) {
     await Promise.all(
-      due.slice(i, i + SEND_CONCURRENCY).map(async ({ sub, dayKey }) => {
+      toSend.slice(i, i + SEND_CONCURRENCY).map(async ({ sub, dayKey }) => {
         const num = dailyNumber(dayKey);
         const song = songForDay(num);
         const payload = JSON.stringify({
-          title: `TempoTuner #${num} is live 🎵`,
-          body: `Today's song: ${song.title} by ${song.artist}. How well do you know the beat?`,
+          title: `TempoTuner #${num} is waiting 🎵`,
+          body: `You haven't played today: ${song.title} by ${song.artist}. How well do you know the beat?`,
           url: '/',
         });
         try {
@@ -97,7 +129,9 @@ export async function pushDaily(_timer: Timer, context: InvocationContext): Prom
       })
     );
   }
-  context.log(`pushDaily: ${sent} sent, ${dropped} dropped (revoked), ${failed} failed of ${due.length} due`);
+  context.log(
+    `pushDaily: ${sent} sent, ${skipped} skipped (already played), ${dropped} dropped (revoked), ${failed} failed of ${due.length} due`
+  );
 }
 
 app.timer('pushDaily', {

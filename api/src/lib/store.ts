@@ -51,10 +51,11 @@ function createIfMissing(table: TableClient): Promise<void> {
 }
 
 // ---------- Web Push subscriptions (table: pushsubs) ----------
-// PartitionKey "sub", RowKey = sha256(endpoint). One row per browser mailbox;
-// no player identity involved. `tz` is the subscriber's IANA timezone so the
-// hourly sender can ping everyone at the same *local* hour, since TempoTuner
-// days are local days.
+// PartitionKey "sub", RowKey = sha256(endpoint). One row per browser mailbox.
+// `tz` is the subscriber's IANA timezone so the hourly sender can ping
+// everyone at the same *local* hour, since TempoTuner days are local days.
+// `uuid` is the anonymous device uuid, so the sender can skip players who
+// already played today.
 
 export type PushEntity = {
   partitionKey: string;
@@ -64,6 +65,8 @@ export type PushEntity = {
   auth: string;
   tz: string;
   createdAt: string;
+  /** device uuid (lowercase); absent on rows from older clients until they resync */
+  uuid?: string;
   /** the subscriber-local day key last notified — guards against double sends */
   lastSentDay?: string;
 };
@@ -117,7 +120,11 @@ export type FlagEntity = {
   submittedAt: string;
 };
 
-/** PartitionKey = day, RowKey = `${ipHash}_${uuid}`: which uuids an IP saw the answer with. */
+/**
+ * PartitionKey = day, RowKey = `${ipHash}_${uuid}`: which uuids an IP saw the
+ * answer with. Written for every scored run, anonymous ones included, so it
+ * doubles as "who played today" for pushDaily's skip-if-played check.
+ */
 export type RevealEntity = {
   partitionKey: string;
   rowKey: string;

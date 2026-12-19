@@ -44,7 +44,7 @@ const HelpModal = ({ onClose }: Props) => {
         {push.state !== 'hidden' && (
           <div className="push-row">
             <span>
-              <strong>🔔 Daily reminder</strong> — a ping at 10:00 when the new song is out
+              <strong>🔔 Daily reminder</strong> — a ping at 10:00 if you haven't played yet
             </span>
             <button
               className={`chip ${push.state === 'on' ? 'chip-active' : ''}`}

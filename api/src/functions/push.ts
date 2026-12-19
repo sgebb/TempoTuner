@@ -5,14 +5,17 @@ import { PushEntity, ensurePushTable, getPushTable } from '../lib/store';
 
 /**
  * Web Push subscription registry. The browser hands us a PushSubscription
- * (endpoint + encryption keys) plus its timezone; pushDaily.ts fans out the
- * "today's song is live" ping. Rows are keyed by a hash of the endpoint, so
- * subscribing is idempotent and unsubscribing is a plain delete.
+ * (endpoint + encryption keys) plus its timezone and device uuid; pushDaily.ts
+ * sends the daily reminder, skipping players who already played. Rows are
+ * keyed by a hash of the endpoint, so subscribing is idempotent (the client
+ * re-sends on every app start to keep the row fresh) and unsubscribing is a
+ * plain delete.
  */
 
 const MAX_ENDPOINT_LENGTH = 1024;
 const MAX_KEY_LENGTH = 256;
 const B64URL_RE = /^[A-Za-z0-9_-]+$/;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const bad = (error: string): HttpResponseInit => ({ status: 400, jsonBody: { error } });
 
@@ -74,10 +77,13 @@ export async function pushSubscribe(req: HttpRequest, context: InvocationContext
     tz,
     createdAt: new Date().toISOString(),
   };
+  if (typeof body.uuid === 'string' && UUID_RE.test(body.uuid)) entity.uuid = body.uuid.toLowerCase();
 
   try {
     await ensurePushTable();
-    await getPushTable().upsertEntity(entity, 'Replace');
+    // Merge, not Replace: the client re-subscribes on every app start, and
+    // that must not wipe lastSentDay (which would allow a same-day resend).
+    await getPushTable().upsertEntity(entity, 'Merge');
     return { status: 201, jsonBody: { ok: true } };
   } catch (err) {
     context.error('push subscribe failed', err);
