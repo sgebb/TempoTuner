@@ -102,8 +102,8 @@ export async function pushDaily(_timer: Timer, context: InvocationContext): Prom
         const num = dailyNumber(dayKey);
         const song = songForDay(num);
         const payload = JSON.stringify({
-          title: `TempoTuner #${num} is waiting 🎵`,
-          body: `You haven't played today: ${song.title} by ${song.artist}. How well do you know the beat?`,
+          title: `Today's TempoTuner is live 🎵 #${num}`,
+          body: `Today's song: ${song.title} by ${song.artist}. How well do you know the beat?`,
           url: '/',
         });
         try {
